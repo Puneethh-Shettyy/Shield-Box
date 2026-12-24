@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SHIELD BOX | Register</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: Arial, sans-serif;
+}
+
+body {
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 25px 15px;
+    background:
+      radial-gradient(circle at 15% 20%, #103c69, transparent 40%),
+      radial-gradient(circle at 90% 80%, #062c50, transparent 35%),
+      #030914;
+    color: white;
+}
+
+.card {
+    width: 100%;
+    max-width: 460px;
+    padding: 35px;
+    border-radius: 20px;
+    background: rgba(8, 24, 43, .94);
+    border: 1px solid #164c70;
+    box-shadow: 0 0 45px #008cff24;
+}
+
+.logo {
+    text-align: center;
+    font-size: 27px;
+    font-weight: bold;
+    letter-spacing: 3px;
+    color: #38c6ff;
+}
+
+.shield {
+    text-align: center;
+    font-size: 45px;
+    margin-bottom: 12px;
+}
+
+.tagline {
+    text-align: center;
+    color: #8baac5;
+    font-size: 12px;
+    margin-top: 8px;
+    letter-spacing: 1px;
+}
+
+h2 {
+    text-align: center;
+    margin-top: 25px;
+    font-size: 23px;
+}
+
+.subtitle {
+    text-align: center;
+    color: #91a9c3;
+    font-size: 13px;
+    margin: 9px 0 25px;
+}
+
+label {
+    display: block;
+    color: #c6d9eb;
+    font-size: 13px;
+    margin: 16px 0 8px;
+}
+
+input {
+    width: 100%;
+    padding: 14px;
+    border-radius: 9px;
+    border: 1px solid #244866;
+    background: #061426;
+    color: white;
+    outline: none;
+    font-size: 14px;
+}
+
+input:focus {
+    border-color: #27baff;
+    box-shadow: 0 0 12px #168bd855;
+}
+
+input::placeholder {
+    color: #607b96;
+}
+
+button {
+    width: 100%;
+    padding: 15px;
+    margin-top: 25px;
+    border: none;
+    border-radius: 9px;
+    background: linear-gradient(90deg, #0878d1, #20c5ff);
+    color: white;
+    font-size: 14px;
+    font-weight: bold;
+    letter-spacing: 1px;
+    cursor: pointer;
+}
+
+button:hover {
+    box-shadow: 0 0 22px #159dff77;
+}
+
+.status {
+    text-align: center;
+    font-size: 13px;
+    margin-top: 15px;
+    color: #64e5a1;
+}
+
+.login {
+    text-align: center;
+    margin-top: 23px;
+    font-size: 13px;
+    color: #91a9c3;
+}
+
+a {
+    color: #35c5ff;
+    text-decoration: none;
+}
+
+.footer {
+    text-align: center;
+    color: #526d86;
+    font-size: 11px;
+    margin-top: 25px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="card">
+
+    <div class="shield">🛡️</div>
+    <div class="logo">SHIELD BOX</div>
+    <div class="tagline">YOUR DIGITAL SECURITY SPACE</div>
+
+    <h2>Create Account</h2>
+    <p class="subtitle">Join SHIELD BOX and protect your digital world.</p>
+
+    <form id="registerForm">
+
+        <label>Full Name</label>
+        <input type="text" id="name"
+        placeholder="Enter your full name" required>
+
+        <label>Phone Number</label>
+        <input type="tel" id="phone"
+        placeholder="Enter 10-digit phone number"
+        pattern="[0-9]{10}" maxlength="10"
+        inputmode="numeric" required>
+
+        <label>Email Address</label>
+        <input type="email" id="email"
+        placeholder="Enter your email address" required>
+
+        <label>Password</label>
+        <input type="password" id="password"
+        placeholder="Create a password"
+        minlength="8" required>
+
+        <label>Confirm Password</label>
+        <input type="password" id="confirm"
+        placeholder="Confirm your password"
+        minlength="8" required>
+
+        <button type="submit">CREATE ACCOUNT →</button>
+
+        <p class="status" id="status"></p>
+
+    </form>
+
+    <div class="login">
+        Already have an account?
+        <a href="login.html">Login here</a>
+    </div>
+
+    <div class="footer">
+        SHIELD BOX © 2026 | DIGITAL SECURITY
+    </div>
+
+</div>
+<script>
+document.getElementById("registerForm")
+.addEventListener("submit", async function(e) {
+    e.preventDefault();
+
+    const name = document.getElementById("name").value.trim();
+    const phone = document.getElementById("phone").value.trim();
+    const email = document.getElementById("email").value.trim();
+    const password = document.getElementById("password").value;
+    const confirm = document.getElementById("confirm").value;
+    const status = document.getElementById("status");
+    const button = this.querySelector("button");
+
+    if (!/^[0-9]{10}$/.test(phone)) {
+        status.style.color = "#ff7373";
+        status.textContent = "Enter a valid 10-digit phone number.";
+        return;
+    }
+
+    if (password.length < 8) {
+        status.style.color = "#ff7373";
+        status.textContent = "Password must be at least 8 characters.";
+        return;
+    }
+
+    if (password !== confirm) {
+        status.style.color = "#ff7373";
+        status.textContent = "Passwords do not match!";
+        return;
+    }
+
+    button.disabled = true;
+    status.style.color = "#64e5a1";
+    status.textContent = "Creating your account...";
+
+    try {
+        const response = await fetch(
+            "http://127.0.0.1:5000/api/register",
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    name: name,
+                    phone: phone,
+                    email: email,
+                    password: password
+                })
+            }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || "Registration failed");
+        }
+
+        status.textContent =
+            "Account created successfully! Redirecting...";
+
+        setTimeout(function() {
+            window.location.href = "login.html";
+        }, 1200);
+
+    } catch (error) {
+        status.style.color = "#ff7373";
+        status.textContent = error.message;
+    } finally {
+        button.disabled = false;
+    }
+});
+</script>
+
+</body>
+</html>
