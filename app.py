@@ -58,7 +58,7 @@ app.config["SESSION_COOKIE_SECURE"] = os.environ.get("COOKIE_SECURE", "false").l
 app.config["MAX_CONTENT_LENGTH"] = 100 * 1024 * 1024  # 100 MB
 
 # Supports local dev + optional live frontend URL via FRONTEND_URL env var
-allowed_origins = ["http://127.0.0.1:8000", "http://localhost:8000"]
+allowed_origins = ["http://127.0.0.1:8000", "http://localhost:8000", "https://puneethh-shettyy.github.io"]
 frontend_url = os.environ.get("FRONTEND_URL")
 if frontend_url:
     allowed_origins.append(frontend_url.rstrip("/"))
