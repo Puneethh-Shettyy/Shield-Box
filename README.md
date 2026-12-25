@@ -53,8 +53,6 @@ The main goal is to build a practical platform that supports static APK inspecti
 
 </div>
 
-> **Note:** Upload your screenshots to the `assets/` folder with the exact filenames above (`homepage.png`, `login.png`, `scanning.png`, `report.png`), OR drag and drop images directly in GitHub Edit mode!
-
 ---
 
 ---
