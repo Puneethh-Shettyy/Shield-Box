@@ -37,6 +37,15 @@ function openAuth(type) {
     mobileInput.required = isRegister;
   }
 
+  // Modal open madidaga submit button reset
+  const submitBtn = formEl?.querySelector('button[type="submit"]') || formEl?.querySelector("button");
+  if (submitBtn) {
+    submitBtn.disabled = false;
+    submitBtn.style.opacity = "1";
+    submitBtn.style.pointerEvents = "auto";
+    submitBtn.style.cursor = "pointer";
+  }
+
   modal.classList.add("show");
 }
 
@@ -197,11 +206,14 @@ if (authForm) {
 
     const payload = isRegister ? { mobile, email, password } : { email, password };
 
-    // Submit button loading start
+    // Submit button loading start (light color + touch lock)
     const submitBtn = authForm.querySelector('button[type="submit"]') || authForm.querySelector("button");
     const originalBtnText = submitBtn ? submitBtn.textContent : "";
     if (submitBtn) {
       submitBtn.disabled = true;
+      submitBtn.style.opacity = "0.5";
+      submitBtn.style.pointerEvents = "none";
+      submitBtn.style.cursor = "not-allowed";
       submitBtn.textContent = "Please wait... (Connecting to server)";
     }
 
@@ -238,6 +250,9 @@ if (authForm) {
       // Loading stop & button back to normal
       if (submitBtn) {
         submitBtn.disabled = false;
+        submitBtn.style.opacity = "1";
+        submitBtn.style.pointerEvents = "auto";
+        submitBtn.style.cursor = "pointer";
         submitBtn.textContent = originalBtnText;
       }
     }
