@@ -173,7 +173,7 @@ if (analyzeBtn) {
       clearInterval(progressTimer);
       if (scannerLoader) scannerLoader.classList.remove("active");
       if (result) {
-        result.innerHTML = `<div class="report-card risk-high"><strong>Error:</strong> Cannot connect to the backend. Please make sure 'python app.py' is running in the terminal.</div>`;
+        result.innerHTML = `<div class="report-card risk-high"><strong>Notice:</strong> Server is waking up, please wait a minute and try again.</div>`;
       }
     } finally {
       analyzeBtn.disabled = false;
@@ -196,6 +196,14 @@ if (authForm) {
     const password = document.getElementById("authPassword")?.value || "";
 
     const payload = isRegister ? { mobile, email, password } : { email, password };
+
+    // Submit button loading start
+    const submitBtn = authForm.querySelector('button[type="submit"]') || authForm.querySelector("button");
+    const originalBtnText = submitBtn ? submitBtn.textContent : "";
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Please wait... (Connecting to server)";
+    }
 
     try {
       const response = await fetch(`${API_URL}${endpoint}`, {
@@ -226,6 +234,12 @@ if (authForm) {
       }
     } catch (err) {
       alert("Server is waking up, please wait a minute and click ok.");
+    } finally {
+      // Loading stop & button back to normal
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = originalBtnText;
+      }
     }
   });
 }
