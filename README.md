@@ -57,6 +57,45 @@ The main goal is to build a practical platform that supports static APK inspecti
 
 ---
 
+---
+
+---
+
+## 🛠️ Languages & Technologies Used
+
+- **HTML5 (`index.html`, `login.html`, `register.html`)**[cite: 5]  
+  Used to build the structure of the web application, including the user login, registration, and main APK upload dashboard interface.
+
+- **CSS3 (`style.css`)**[cite: 5]  
+  Used to style the website with clean layouts, colors, buttons, and responsive design that adapts smoothly to both desktop and mobile screens.
+
+- **JavaScript (`script.js`)**[cite: 5]  
+  Used for client-side interactivity, handling user actions, file selection, and communicating with the backend to display analysis results dynamically without reloading the page.
+
+- **Python — Flask (`app.py`)**[cite: 4, 5]  
+  Serves as the core backend of the project, handling user authentication, inspecting uploaded Android APK files for suspicious permissions and potential threats, and generating risk level reports.
+
+- **Pip / Requirements (`requirements.txt`)**[cite: 5]  
+  Manages and lists all the required Python libraries and dependencies needed to run the project smoothly.
+
+  ---
+
+---
+
+## 🚀 How to Run Locally
+
+1. Clone the repository:
+   ```bash
+   git clone [https://github.com/Puneethh-Shettyy/Shield-Box.git](https://github.com/Puneethh-Shettyy/Shield-Box.git)
+
+   cd Shield-Box
+
+   pip install -r requirements.txt
+
+   python app.py
+
+---
+
 ## ✨ Key Features
 
 | Feature | Description |
