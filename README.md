@@ -6,11 +6,16 @@
 
 **DETECT • ANALYZE • PROTECT**
 
-A cybersecurity project focused on exploring Android application security.
+A cybersecurity project focused on exploring Android application security and suspicious APK analysis.
 
-![Project Status](https://img.shields.io/badge/Project-Development-blue)
+![Project Status](https://img.shields.io/badge/Project-Active-success)
 ![Platform](https://img.shields.io/badge/Platform-Web%20Based-6366f1)
 ![Domain](https://img.shields.io/badge/Domain-Cybersecurity-00bcd4)
+![Backend](https://img.shields.io/badge/Backend-Python%20%7C%20Flask-3776AB)
+
+<br>
+
+🌐 **[View Live Demo](https://puneethh-shettyy.github.io/Shield-Box/)**
 
 </div>
 
@@ -18,11 +23,11 @@ A cybersecurity project focused on exploring Android application security.
 
 ## 📌 About The Project
 
-ShieldBox is a web-based cybersecurity project designed to explore Android APK security and suspicious application analysis.
+**ShieldBox** is a web-based cybersecurity project designed to explore Android APK security and suspicious application analysis.
 
-It provides a user-friendly interface with registration, login and security-related project components.
+It provides a user-friendly interface featuring registration, OTP-based authentication, APK scanning, risk level reporting, and scan history tracking.
 
-The main goal is to develop a platform that can support APK security analysis through future detection and reporting capabilities.
+The main goal is to build a practical platform that supports static APK inspection and helps users identify potentially risky Android applications.
 
 ---
 
@@ -30,57 +35,56 @@ The main goal is to develop a platform that can support APK security analysis th
 
 <div align="center">
 
-<!-- Add your actual screenshot paths here -->
+| 🏠 Homepage & Interface | 🔐 Login / OTP Authentication |
+| :---: | :---: |
+| <img width="1600" height="900" alt="WhatsApp Image 2026-12-25 at 3 50 06 PM" src="https://github.com/user-attachments/assets/de91f03a-5984-42eb-801a-7a729d921312" />
+ | <img width="1164" height="550" alt="Screenshot 2026-12-25 162110" src="https://github.com/user-attachments/assets/0a3bf5e8-6c34-4317-8840-f638dcdabf8f" />
+ |
+| *Main Landing Page* | *Secure Login & Sign Up Modal* |
 
-![ShieldBox Homepage](assets/homepage.png)
+<br>
 
-*ShieldBox – Main Interface*
+| 🔍 APK Upload & Scanning | 📊 Security Report & History |
+| :---: | :---: |
+| <img width="1069" height="621" alt="Screenshot 2026-12-25 162039" src="https://github.com/user-attachments/assets/0a7db259-868d-45a4-9778-a01009242fea" />
+ |<img width="1166" height="586" alt="Screenshot 2026-12-25 162607" src="https://github.com/user-attachments/assets/1aa71436-01ae-4ea4-a66b-4c593c0e810a" />
+ |
+| *Radar Loading Animation* | *Risk Report & Scan History* |
 
 </div>
+
+> **Note:** Upload your screenshots to the `assets/` folder with the exact filenames above (`homepage.png`, `login.png`, `scanning.png`, `report.png`), OR drag and drop images directly in GitHub Edit mode!
 
 ---
 
 ## ✨ Key Features
 
 | Feature | Description |
-|---|---|
-| 🔐 Registration | User account registration interface |
-| 🔑 Login | User authentication interface |
-| 🛡️ Security Dashboard | Security-focused application interface |
-| 📱 APK Security | Android APK analysis project functionality |
-| 💻 Web Interface | Browser-based user experience |
+| :--- | :--- |
+| 🔐 **Registration & OTP** | User account registration with OTP verification |
+| 🔑 **Secure Login** | Session-based authentication with loading lock |
+| 🛡️ **Security Dashboard** | Clean dark-themed web interface for APK analysis |
+| 📱 **APK Threat Analyzer** | Inspects `AndroidManifest.xml`, archive entries, and suspicious patterns |
+| 📊 **Risk Reporting** | Generates High / Medium / Low Risk security reports |
+| 🕒 **Scan History** | Tracks previous scans for logged-in users |
 
 ---
 
 ## 🧠 System Architecture
 
-flowchart TD
-    A[User] --> B[ShieldBox Web Interface]
-    B --> C[Registration / Login]
-    C --> D[Backend]
-    D --> E[(Database)]
-    B --> F[APK Analysis Module]
-    F --> G[Security Results]
+```text
+[User]
+  │
+  ▼
+[ShieldBox Web Interface]
+  ├──► [Registration / Login + OTP] ──► [Flask Backend API] ──► [(Database)]
+  │
+  └──► [APK Upload & Analysis Module] ──► [Flask Backend API] ──► [Security Risk Report & History]
+  ```
 
+  ---
 
-*Conceptual architecture – update according to the implemented backend.*
-
----
-
-## 🧰 Technology Stack
-
-| Technology | Usage |
-|---|---|
-| HTML | Structure |
-| CSS | Interface Design |
-| JavaScript | Frontend Interactions |
-| Python | Backend Logic |
-| Flask | Backend Framework, if implemented |
-| SQLite | Database, if implemented |
-
----
-
-## 📂 Project Structure
+  ## 📂 Project Structure
 
 Shield-Box/
 │
@@ -90,10 +94,8 @@ Shield-Box/
 ├── README.md
 └── requirements.txt
 
-
-*Illustrative structure. Replace with the actual repository structure.*
-
 ---
+
 
 ## 🔄 How It Works
 
@@ -151,4 +153,3 @@ If you find this project interesting, consider giving this repository a star!
 **SHIELDBOX — BUILDING A SAFER DIGITAL ENVIRONMENT.**
 
 </div>
-Ede code alli eradu
