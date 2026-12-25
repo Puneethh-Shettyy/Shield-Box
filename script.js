@@ -225,7 +225,7 @@ if (authForm) {
         loadScanHistory();
       }
     } catch (err) {
-      alert("Cannot connect to the backend. Please make sure 'python app.py' is running in the terminal.");
+      alert("Server is waking up, please wait a minute and click ok.");
     }
   });
 }
