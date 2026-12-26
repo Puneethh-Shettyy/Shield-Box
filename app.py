@@ -1,6 +1,7 @@
 import os
 import random
 import sqlite3
+import threading
 import zipfile
 from datetime import datetime
 from functools import wraps
@@ -39,15 +40,23 @@ Regards,
 Shield Box Team"""
         msg.attach(MIMEText(body, "plain"))
 
-        server = smtplib.SMTP("smtp.gmail.com", 587)
-        server.starttls()
-        server.login(SENDER_EMAIL, SENDER_APP_PASSWORD)
-        server.send_message(msg)
-        server.quit()
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=15) as server:
+            server.login(SENDER_EMAIL, SENDER_APP_PASSWORD)
+            server.send_message(msg)
+        print(f"OTP email sent successfully to {receiver_email}")
         return True
     except Exception as e:
         print("Email Error:", e)
         return False
+
+
+def send_otp_in_background(receiver_email, otp_code):
+    thread = threading.Thread(
+        target=send_otp_email,
+        args=(receiver_email, otp_code),
+        daemon=True
+    )
+    thread.start()
 
 
 app = Flask(__name__)
@@ -225,179 +234,7 @@ def register():
         return jsonify({"error": "Email is already registered. Please login."}), 409
     conn.close()
 
-    email_sent = send_otp_email(email, otp)
-    if not email_sent:
-        return jsonify({"error": "Failed to send OTP email. Check email settings."}), 500
+    # Send OTP in background so Render never hits 30s worker timeout
+    send_otp_in_background(email, otp)
 
     return jsonify({
-        "message": "OTP sent to your Gmail! Please verify.",
-        "require_otp": True
-    }), 201
-
-
-@app.route("/api/verify-otp", methods=["POST"])
-def verify_otp():
-    data = request.get_json() or {}
-    email = (data.get("email") or "").strip().lower()
-    otp = (data.get("otp") or "").strip()
-
-    if not email or not otp:
-        return jsonify({"error": "Email and OTP are required."}), 400
-
-    conn = get_db()
-    cursor = conn.cursor()
-    cursor.execute("SELECT id, otp_code FROM users WHERE email = ?", (email,))
-    user = cursor.fetchone()
-
-    if not user:
-        conn.close()
-        return jsonify({"error": "User not found."}), 404
-
-    if user["otp_code"] != otp:
-        conn.close()
-        return jsonify({"error": "Invalid OTP. Please try again."}), 400
-
-    cursor.execute("UPDATE users SET is_verified = 1, otp_code = NULL WHERE id = ?", (user["id"],))
-    conn.commit()
-    conn.close()
-
-    return jsonify({"message": "Account verified successfully! You can now login."}), 200
-
-
-@app.route("/api/login", methods=["POST"])
-def login():
-    data = request.get_json() or {}
-    email = (data.get("email") or "").strip().lower()
-    password = data.get("password") or ""
-
-    if not email or not password:
-        return jsonify({"error": "Email and password are required."}), 400
-
-    conn = get_db()
-    cursor = conn.cursor()
-    cursor.execute("SELECT * FROM users WHERE email = ?", (email,))
-    user = cursor.fetchone()
-    conn.close()
-
-    if not user or not check_password_hash(user["password_hash"], password):
-        return jsonify({"error": "Invalid email or password."}), 401
-
-    session["user_id"] = user["id"]
-    session["email"] = user["email"]
-
-    return jsonify({
-        "message": "Login successful!",
-        "email": user["email"],
-        "mobile": user["mobile"],
-        "is_verified": bool(user["is_verified"])
-    }), 200
-
-
-@app.route("/api/profile", methods=["GET"])
-def get_profile():
-    if "user_id" not in session:
-        return jsonify({"logged_in": False}), 200
-
-    conn = get_db()
-    cursor = conn.cursor()
-    cursor.execute(
-        "SELECT id, email, mobile, is_verified, created_at FROM users WHERE id = ?",
-        (session["user_id"],)
-    )
-    user = cursor.fetchone()
-    conn.close()
-
-    if not user:
-        session.clear()
-        return jsonify({"logged_in": False}), 200
-
-    return jsonify({
-        "logged_in": True,
-        "id": user["id"],
-        "email": user["email"],
-        "mobile": user["mobile"],
-        "is_verified": bool(user["is_verified"]),
-        "created_at": user["created_at"]
-    }), 200
-
-
-@app.route("/api/logout", methods=["POST"])
-def logout():
-    session.clear()
-    return jsonify({"message": "Logged out successfully."}), 200
-
-
-@app.route("/scan", methods=["POST"])
-@login_required
-def scan_apk():
-    if "file" not in request.files:
-        return jsonify({"error": "No file uploaded."}), 400
-
-    file = request.files["file"]
-    if not file.filename:
-        return jsonify({"error": "No file selected."}), 400
-
-    if not file.filename.lower().endswith(".apk"):
-        return jsonify({"error": "Only .apk files are allowed."}), 400
-
-    safe_name = secure_filename(file.filename)
-    save_path = os.path.join(UPLOAD_FOLDER, safe_name)
-    file.save(save_path)
-
-    report = analyze_apk_file(save_path, file.filename)
-
-    try:
-        os.remove(save_path)
-    except OSError:
-        pass
-
-    now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    conn = get_db()
-    cursor = conn.cursor()
-    cursor.execute(
-        "INSERT INTO scans (user_id, filename, file_size, risk_level, findings, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-        (
-            session["user_id"],
-            report["filename"],
-            f"{report['file_size_mb']} MB",
-            report["risk_level"],
-            "; ".join(report["findings"]),
-            now_str
-        )
-    )
-    conn.commit()
-    conn.close()
-
-    return jsonify(report), 200
-
-
-@app.route("/history", methods=["GET"])
-@login_required
-def get_history():
-    conn = get_db()
-    cursor = conn.cursor()
-    cursor.execute(
-        "SELECT id, filename, file_size, risk_level, findings, created_at FROM scans WHERE user_id = ? ORDER BY id DESC",
-        (session["user_id"],)
-    )
-    rows = cursor.fetchall()
-    conn.close()
-
-    history = [
-        {
-            "id": row["id"],
-            "filename": row["filename"],
-            "file_size": row["file_size"],
-            "risk_level": row["risk_level"],
-            "findings": row["findings"],
-            "created_at": row["created_at"]
-        }
-        for row in rows
-    ]
-
-    return jsonify({"history": history}), 200
-
-
-if __name__ == "__main__":
-    port = int(os.environ.get("PORT", 5000))
-    app.run(host="0.0.0.0", port=port, debug=True)
