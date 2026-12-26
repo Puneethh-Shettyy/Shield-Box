@@ -23,7 +23,7 @@
 
     <div id="authButtons" class="nav-buttons" style="display: flex; gap: 10px; align-items: center;">
         <button class="login" type="button" onclick="openAuth('Login')">Login</button>
-        <button class="signup" type="button" onclick="openAuth('Sign Up')">Sign Up</button>
+        <button class="signup" type="button" onclick="window.location.href='register.html'">Sign Up</button>
     </div>
 
     <div id="userProfileMenu" style="display: none; position: relative;">
@@ -186,7 +186,9 @@
       <button type="button" class="signup" id="verifyOtpBtn" style="width: 100%;">Verify OTP</button>
     </div>
 
-    <p class="demo-note">Secure Authentication with OTP</p>
+    <p class="demo-note" style="margin-top: 14px;">
+      New user? <a href="register.html" style="color: #38bdf8; text-decoration: none; font-weight: bold;">Register with Gmail OTP →</a>
+    </p>
   </div>
 </div>
 
