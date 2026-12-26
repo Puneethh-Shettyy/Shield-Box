@@ -670,10 +670,49 @@ document.getElementById("loginForm").addEventListener("submit", async (e) => {
     }
 });
 
-document.getElementById("forgotLink").addEventListener("click", (e) => {
+document.getElementById("forgotLink").addEventListener("click", async (e) => {
     e.preventDefault();
-    msg.style.color = "#ffd166";
-    msg.textContent = "Password reset is coming soon. Please contact support or create a new account.";
+    const email = document.getElementById("email").value.trim().toLowerCase();
+    if (!email) {
+        msg.style.color = "#ff6b7a";
+        msg.textContent = "Please enter your email address first.";
+        return;
+    }
+
+    msg.style.color = "#91a5c0";
+    msg.textContent = "Sending reset OTP...";
+
+    try {
+        const res = await fetch(`${API_BASE}/api/forgot-password`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+            msg.style.color = "#ff6b7a";
+            msg.textContent = data.error || "Failed to send OTP.";
+            return;
+        }
+
+        const otp = prompt("OTP sent to " + email + "! Enter the 6-digit OTP:");
+        if (!otp) return;
+        const newPassword = prompt("Enter your new password (min 6 characters):");
+        if (!newPassword) return;
+
+        const resetRes = await fetch(`${API_BASE}/api/reset-password`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email, otp: otp.trim(), new_password: newPassword })
+        });
+        const resetData = await resetRes.json();
+
+        msg.style.color = resetRes.ok ? "#6ef1b5" : "#ff6b7a";
+        msg.textContent = resetData.message || resetData.error;
+    } catch (err) {
+        msg.style.color = "#ff6b7a";
+        msg.textContent = "Network error. Please try again.";
+    }
 });
 </script>
 </body>
