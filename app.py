@@ -40,12 +40,19 @@ def send_otp_email(receiver_email, otp_code):
     msg["From"] = f"Shield Box <{SENDER_EMAIL}>"
     msg["To"] = receiver_email
 
+    text_content = (
+        f"Hello,\n\n"
+        f"Your Shield Box verification OTP is: {otp_code}\n"
+        f"Please enter this OTP on the website to verify your account.\n\n"
+        f"Regards,\nShield Box Team"
+    )
     html_content = f"""
         <p>Hello,</p>
         <p>Your Shield Box verification OTP is: <b>{otp_code}</b></p>
         <p>Please enter this OTP on the website to verify your account.</p>
         <p>Regards,<br>Shield Box Team</p>
     """
+    msg.attach(MIMEText(text_content, "plain"))
     msg.attach(MIMEText(html_content, "html"))
 
     try:
@@ -70,13 +77,19 @@ def send_otp_in_background(receiver_email, otp_code):
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "shield-box-dev-secret-change-in-production")
-app.config["SESSION_COOKIE_SAMESITE"] = os.environ.get("COOKIE_SAMESITE", "Lax")
+
+# Required for cross-site session cookies between GitHub Pages and PythonAnywhere (HTTPS)
+app.config["SESSION_COOKIE_SAMESITE"] = "None"
 app.config["SESSION_COOKIE_HTTPONLY"] = True
-app.config["SESSION_COOKIE_SECURE"] = os.environ.get("COOKIE_SECURE", "false").lower() == "true"
+app.config["SESSION_COOKIE_SECURE"] = True
 app.config["MAX_CONTENT_LENGTH"] = 100 * 1024 * 1024  # 100 MB
 
-# Supports local dev + optional live frontend URL via FRONTEND_URL env var
-allowed_origins = ["http://127.0.0.1:8000", "http://localhost:8000", "https://puneethh-shettyy.github.io"]
+# Supports local dev + live frontend URL
+allowed_origins = [
+    "http://127.0.0.1:8000",
+    "http://localhost:8000",
+    "https://puneethh-shettyy.github.io"
+]
 frontend_url = os.environ.get("FRONTEND_URL")
 if frontend_url:
     allowed_origins.append(frontend_url.rstrip("/"))
