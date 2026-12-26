@@ -92,6 +92,7 @@ if (analyzeBtn) {
     analyzeBtn.disabled = true;
     analyzeBtn.textContent = "Scanning...";
     if (result) result.innerHTML = "";
+    if (progressBarFill) progressBarFill.style.width = "0%";
     if (scannerLoader) scannerLoader.classList.add("active");
 
     const steps = [
