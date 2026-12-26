@@ -36,20 +36,20 @@ def send_otp_email(receiver_email, otp_code):
         return False
 
     msg = MIMEMultipart("alternative")
-    msg["Subject"] = "Shield Box - Account Verification OTP"
+    msg["Subject"] = "Shield Box - Verification OTP"
     msg["From"] = f"Shield Box <{SENDER_EMAIL}>"
     msg["To"] = receiver_email
 
     text_content = (
         f"Hello,\n\n"
         f"Your Shield Box verification OTP is: {otp_code}\n"
-        f"Please enter this OTP on the website to verify your account.\n\n"
+        f"Please enter this OTP on the website.\n\n"
         f"Regards,\nShield Box Team"
     )
     html_content = f"""
         <p>Hello,</p>
         <p>Your Shield Box verification OTP is: <b>{otp_code}</b></p>
-        <p>Please enter this OTP on the website to verify your account.</p>
+        <p>Please enter this OTP on the website.</p>
         <p>Regards,<br>Shield Box Team</p>
     """
     msg.attach(MIMEText(text_content, "plain"))
@@ -321,6 +321,57 @@ def login():
         "mobile": user["mobile"],
         "is_verified": bool(user["is_verified"])
     }), 200
+
+
+@app.route("/api/forgot-password", methods=["POST"])
+def forgot_password():
+    data = request.get_json() or {}
+    email = (data.get("email") or "").strip().lower()
+    if not email:
+        return jsonify({"error": "Please enter your email."}), 400
+
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("SELECT id FROM users WHERE email = ?", (email,))
+    user = cursor.fetchone()
+    if not user:
+        conn.close()
+        return jsonify({"error": "No account found with this email."}), 404
+
+    otp = str(random.randint(100000, 999999))
+    cursor.execute("UPDATE users SET otp_code = ? WHERE id = ?", (otp, user["id"]))
+    conn.commit()
+    conn.close()
+
+    send_otp_in_background(email, otp)
+    return jsonify({"message": "Password reset OTP sent to your email!"}), 200
+
+
+@app.route("/api/reset-password", methods=["POST"])
+def reset_password():
+    data = request.get_json() or {}
+    email = (data.get("email") or "").strip().lower()
+    otp = (data.get("otp") or "").strip()
+    new_password = data.get("new_password") or ""
+
+    if not email or not otp or len(new_password) < 6:
+        return jsonify({"error": "Valid email, OTP, and password (min 6 chars) required."}), 400
+
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("SELECT id, otp_code FROM users WHERE email = ?", (email,))
+    user = cursor.fetchone()
+
+    if not user or user["otp_code"] != otp:
+        conn.close()
+        return jsonify({"error": "Invalid OTP."}), 400
+
+    pw_hash = generate_password_hash(new_password)
+    cursor.execute("UPDATE users SET password_hash = ?, otp_code = NULL WHERE id = ?", (pw_hash, user["id"]))
+    conn.commit()
+    conn.close()
+
+    return jsonify({"message": "Password reset successful! You can now login."}), 200
 
 
 @app.route("/api/profile", methods=["GET"])
