@@ -1,12 +1,12 @@
-import json
 import os
 import random
+import smtplib
 import sqlite3
 import threading
-import urllib.error
-import urllib.request
 import zipfile
 from datetime import datetime
+from email.mime.multipart import MIMEMultipart
+from email.mime.text import MIMEText
 from functools import wraps
 
 from flask import Flask, jsonify, request, session
@@ -15,45 +15,47 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from werkzeug.utils import secure_filename
 
 # Secrets are read from Environment Variables (Safe for GitHub!)
-BREVO_API_KEY = os.environ.get("BREVO_API_KEY", "")
-SENDER_EMAIL = os.environ.get("SENDER_EMAIL", "")
+SENDER_EMAIL = (
+    os.environ.get("SENDER_EMAIL")
+    or os.environ.get("EMAIL_ADDRESS")
+    or os.environ.get("MAIL_USERNAME")
+    or ""
+)
+APP_PASSWORD = (
+    os.environ.get("APP_PASSWORD")
+    or os.environ.get("EMAIL_PASSWORD")
+    or os.environ.get("GMAIL_APP_PASSWORD")
+    or os.environ.get("MAIL_PASSWORD")
+    or ""
+)
 
 
 def send_otp_email(receiver_email, otp_code):
-    if not BREVO_API_KEY or not SENDER_EMAIL:
-        print("Email Error: BREVO_API_KEY or SENDER_EMAIL is not set in Render Environment Variables.")
+    if not SENDER_EMAIL or not APP_PASSWORD:
+        print("Email Error: SENDER_EMAIL/EMAIL_ADDRESS or APP_PASSWORD/EMAIL_PASSWORD is not set in WSGI Environment Variables.")
         return False
 
-    url = "https://api.brevo.com/v3/smtp/email"
-    headers = {
-        "accept": "application/json",
-        "api-key": BREVO_API_KEY,
-        "content-type": "application/json"
-    }
-    payload = {
-        "sender": {"name": "Shield Box", "email": SENDER_EMAIL},
-        "to": [{"email": receiver_email}],
-        "subject": "Shield Box - Account Verification OTP",
-        "htmlContent": f"""
-            <p>Hello,</p>
-            <p>Your Shield Box verification OTP is: <b>{otp_code}</b></p>
-            <p>Please enter this OTP on the website to verify your account.</p>
-            <p>Regards,<br>Shield Box Team</p>
-        """
-    }
+    msg = MIMEMultipart("alternative")
+    msg["Subject"] = "Shield Box - Account Verification OTP"
+    msg["From"] = f"Shield Box <{SENDER_EMAIL}>"
+    msg["To"] = receiver_email
 
-    data = json.dumps(payload).encode("utf-8")
-    req = urllib.request.Request(url, data=data, headers=headers, method="POST")
+    html_content = f"""
+        <p>Hello,</p>
+        <p>Your Shield Box verification OTP is: <b>{otp_code}</b></p>
+        <p>Please enter this OTP on the website to verify your account.</p>
+        <p>Regards,<br>Shield Box Team</p>
+    """
+    msg.attach(MIMEText(html_content, "html"))
 
     try:
-        with urllib.request.urlopen(req, timeout=15) as response:
-            print(f"OTP email sent successfully to {receiver_email} (Status: {response.status})")
-            return True
-    except urllib.error.HTTPError as e:
-        print(f"Brevo HTTP Error {e.code}:", e.read().decode("utf-8"))
-        return False
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=20) as server:
+            server.login(SENDER_EMAIL, APP_PASSWORD)
+            server.sendmail(SENDER_EMAIL, receiver_email, msg.as_string())
+        print(f"OTP email sent successfully to {receiver_email}")
+        return True
     except Exception as e:
-        print("Brevo Email Error:", e)
+        print(f"Gmail SMTP Error: {e}")
         return False
 
 
@@ -241,7 +243,7 @@ def register():
         return jsonify({"error": "Email is already registered. Please login."}), 409
     conn.close()
 
-    # Send OTP in background so Render never hits 30s worker timeout
+    # Send OTP in background so request never times out
     send_otp_in_background(email, otp)
 
     return jsonify({
