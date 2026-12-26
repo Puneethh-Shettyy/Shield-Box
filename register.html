@@ -4,7 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>SHIELD BOX | Register</title>
-<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
 
 <style>
 * {
@@ -122,18 +121,12 @@ button:disabled {
     cursor: not-allowed;
 }
 
-#otpSection {
-    display: none;
-    margin-top: 20px;
-    padding-top: 15px;
-    border-top: 1px solid #164c70;
-}
-
 .status {
     text-align: center;
     font-size: 13px;
     margin-top: 15px;
     color: #64e5a1;
+    line-height: 1.5;
 }
 
 .login {
@@ -194,16 +187,7 @@ a {
         placeholder="Confirm your password"
         minlength="8" required>
 
-        <button type="button" id="sendOtpBtn">SEND OTP TO GMAIL →</button>
-
-        <div id="otpSection">
-            <label>Enter 6-Digit OTP</label>
-            <input type="text" id="otpInput"
-            placeholder="Enter 6-digit OTP from Gmail"
-            maxlength="6" inputmode="numeric">
-
-            <button type="submit" id="verifyBtn">VERIFY OTP & CREATE ACCOUNT →</button>
-        </div>
+        <button type="submit" id="registerBtn">CREATE ACCOUNT & VERIFY GMAIL →</button>
 
         <p class="status" id="status"></p>
 
@@ -225,16 +209,10 @@ a {
   import {
     getAuth,
     createUserWithEmailAndPassword,
-    updateProfile
+    updateProfile,
+    sendEmailVerification
   } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 
-  // 1. EmailJS Credentials
-  const EMAILJS_SERVICE_ID  = "service_uowxtib";
-  const EMAILJS_TEMPLATE_ID = "template_dg1alvm";
-  const EMAILJS_PUBLIC_KEY  = "VLUdd0maSYCT_12Dd";
-  emailjs.init(EMAILJS_PUBLIC_KEY);
-
-  // 2. Your Exact Firebase Config
   const firebaseConfig = {
     apiKey: "AIzaSyCU9TWBAH2sZlpMN7WdPX8y7aOS1fWd60I",
     authDomain: "shield-box-3812c.firebaseapp.com",
@@ -247,13 +225,7 @@ a {
   const app = initializeApp(firebaseConfig);
   const auth = getAuth(app);
 
-  let generatedOtp = "";
-  let otpExpiresAt = 0;
-
-  const sendOtpBtn = document.getElementById("sendOtpBtn");
-  const verifyBtn = document.getElementById("verifyBtn");
-  const otpSection = document.getElementById("otpSection");
-  const otpInput = document.getElementById("otpInput");
+  const registerBtn = document.getElementById("registerBtn");
   const status = document.getElementById("status");
 
   function setStatus(msg, isError = false) {
@@ -261,97 +233,36 @@ a {
     status.textContent = msg;
   }
 
-  // Step 1: Validate Form & Send 6-Digit OTP via EmailJS
-  sendOtpBtn.addEventListener("click", async function() {
+  document.getElementById("registerForm").addEventListener("submit", async function(e) {
+    e.preventDefault();
+
     const name = document.getElementById("name").value.trim();
     const phone = document.getElementById("phone").value.trim();
     const email = document.getElementById("email").value.trim();
     const password = document.getElementById("password").value;
     const confirm = document.getElementById("confirm").value;
 
-    if (!name) {
-      return setStatus("Please enter your full name.", true);
-    }
+    if (!name) return setStatus("Please enter your full name.", true);
+    if (!/^[0-9]{10}$/.test(phone)) return setStatus("Enter a valid 10-digit phone number.", true);
+    if (!email || !email.includes("@")) return setStatus("Enter a valid email address.", true);
+    if (password.length < 8) return setStatus("Password must be at least 8 characters.", true);
+    if (password !== confirm) return setStatus("Passwords do not match!", true);
 
-    if (!/^[0-9]{10}$/.test(phone)) {
-      return setStatus("Enter a valid 10-digit phone number.", true);
-    }
-
-    if (!email || !email.includes("@")) {
-      return setStatus("Enter a valid email address.", true);
-    }
-
-    if (password.length < 8) {
-      return setStatus("Password must be at least 8 characters.", true);
-    }
-
-    if (password !== confirm) {
-      return setStatus("Passwords do not match!", true);
-    }
-
-    generatedOtp = String(Math.floor(100000 + Math.random() * 900000));
-    otpExpiresAt = Date.now() + 15 * 60 * 1000; // Valid for 15 minutes
-    const expiryTime = new Date(otpExpiresAt).toLocaleTimeString([], {
-      hour: "2-digit",
-      minute: "2-digit"
-    });
-
-    sendOtpBtn.disabled = true;
-    sendOtpBtn.textContent = "SENDING OTP...";
-    setStatus("Sending 6-digit OTP to your Gmail...");
-
-    try {
-      await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
-        email: email,
-        passcode: generatedOtp,
-        time: expiryTime
-      });
-
-      otpSection.style.display = "block";
-      sendOtpBtn.textContent = "RESEND OTP";
-      setStatus("OTP sent to " + email + "! Check Inbox or Spam.");
-    } catch (error) {
-      sendOtpBtn.textContent = "SEND OTP TO GMAIL →";
-      setStatus("Failed to send OTP: " + (error.text || error.message || error), true);
-    } finally {
-      sendOtpBtn.disabled = false;
-    }
-  });
-
-  // Step 2: Verify OTP & Save Account Permanently in Firebase
-  document.getElementById("registerForm").addEventListener("submit", async function(e) {
-    e.preventDefault();
-
-    const name = document.getElementById("name").value.trim();
-    const email = document.getElementById("email").value.trim();
-    const password = document.getElementById("password").value;
-    const enteredOtp = otpInput.value.trim();
-
-    if (!enteredOtp) {
-      return setStatus("Please enter the 6-digit OTP.", true);
-    }
-
-    if (Date.now() > otpExpiresAt) {
-      return setStatus("OTP expired. Please click RESEND OTP.", true);
-    }
-
-    if (enteredOtp !== generatedOtp) {
-      return setStatus("Invalid OTP! Please check and try again.", true);
-    }
-
-    verifyBtn.disabled = true;
-    setStatus("OTP verified! Creating your account...");
+    registerBtn.disabled = true;
+    registerBtn.textContent = "CREATING ACCOUNT...";
+    setStatus("Creating your account and sending verification email...");
 
     try {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       await updateProfile(userCredential.user, { displayName: name });
+      await sendEmailVerification(userCredential.user);
 
-      generatedOtp = ""; // Clear temporary OTP
-      setStatus("Account created successfully! Redirecting to login...");
+      setStatus("Account created! Verification link sent to " + email + ". Please check your Inbox and verify, then login.");
+      registerBtn.textContent = "VERIFICATION SENT ✓";
 
       setTimeout(function() {
         window.location.href = "login.html";
-      }, 1200);
+      }, 3500);
 
     } catch (error) {
       if (error.code === "auth/email-already-in-use") {
@@ -359,8 +270,8 @@ a {
       } else {
         setStatus(error.message, true);
       }
-    } finally {
-      verifyBtn.disabled = false;
+      registerBtn.disabled = false;
+      registerBtn.textContent = "CREATE ACCOUNT & VERIFY GMAIL →";
     }
   });
 </script>
