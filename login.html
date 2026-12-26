@@ -507,4 +507,174 @@ body::before {
     to { opacity: 1; transform: translateY(0); }
 }
 
-/* MOBILE
+/* MOBILE */
+@media (max-width: 900px) {
+    .main {
+        grid-template-columns: 1fr;
+        padding: 30px 6%;
+        gap: 35px;
+    }
+    .hero {
+        min-height: auto;
+        text-align: center;
+        align-items: center;
+    }
+    .login-card {
+        justify-self: center;
+        max-width: 100%;
+    }
+    .security-points {
+        justify-content: center;
+    }
+}
+</style>
+</head>
+<body>
+
+<nav class="navbar">
+    <div class="brand">
+        <span class="brand-icon">🛡️</span>
+        <div>SHIELD <span>BOX</span></div>
+    </div>
+    <div class="nav-status"><i></i>SYSTEM PROTECTED</div>
+</nav>
+
+<main class="main">
+    <section class="hero">
+        <div class="eyebrow">NEXT-GEN APK SECURITY</div>
+        <h1>Protecting Every <span>Digital</span> Step You Take.</h1>
+        <p class="hero-description">
+            Sign in to access your Shield Box APK security scanner, threat analysis reports, and scan history dashboard.
+        </p>
+
+        <div class="scene">
+            <div class="scene-label">THREAT SIMULATION // ACTIVE</div>
+            <div class="hacker">
+                <div class="body-hacker"></div>
+                <div class="hood">
+                    <div class="face">
+                        <div class="eye"></div>
+                        <div class="eye right"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="attack"></div>
+            <div class="protect-wave"></div>
+            <div class="shield">🛡️</div>
+            <div class="scene-caption">STATUS: <span>BLOCKED</span></div>
+        </div>
+
+        <div class="security-points">
+            <div class="point"><b>✓</b> Real-time APK Analysis</div>
+            <div class="point"><b>✓</b> Firebase Auth Secured</div>
+            <div class="point"><b>✓</b> Privacy Protected</div>
+        </div>
+    </section>
+
+    <section class="login-card">
+        <div class="card-top">
+            <span class="brand-icon" style="font-size: 24px;">🛡️</span>
+            <span class="secure-tag">● SSL ENCRYPTED</span>
+        </div>
+
+        <h2>Welcome Back</h2>
+        <p class="sub">Enter your registered email and password to continue to Shield Box.</p>
+
+        <form id="loginForm">
+            <div class="field">
+                <label for="email">Email Address</label>
+                <input type="email" id="email" placeholder="you@gmail.com" required>
+            </div>
+
+            <div class="field">
+                <label for="password">Password</label>
+                <div class="password-box">
+                    <input type="password" id="password" placeholder="Enter your password" required>
+                    <button type="button" id="togglePwd">SHOW</button>
+                </div>
+            </div>
+
+            <div class="options">
+                <label class="remember">
+                    <input type="checkbox" id="remember"> Remember me
+                </label>
+                <a href="#" id="forgotLink">Forgot password?</a>
+            </div>
+
+            <button type="submit" class="login-btn" id="loginBtn">SIGN IN</button>
+            <div class="message" id="msg"></div>
+        </form>
+
+        <div class="signup">
+            Don't have an account? <a href="register.html">Create Account</a>
+        </div>
+        <div class="footer">© 2026 SHIELD BOX • SECURE ACCESS</div>
+    </section>
+</main>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+const firebaseConfig = {
+    apiKey: "AIzaSyDsZlpMN7", // <-- Note: Replace with your full Firebase apiKey from register.html
+    authDomain: "shield-box.firebaseapp.com",
+    projectId: "shield-box"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+
+const togglePwd = document.getElementById("togglePwd");
+const passwordInput = document.getElementById("password");
+togglePwd.addEventListener("click", () => {
+    const isHidden = passwordInput.type === "password";
+    passwordInput.type = isHidden ? "text" : "password";
+    togglePwd.textContent = isHidden ? "HIDE" : "SHOW";
+});
+
+const msg = document.getElementById("msg");
+document.getElementById("loginForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const email = document.getElementById("email").value.trim();
+    const password = document.getElementById("password").value;
+    const btn = document.getElementById("loginBtn");
+
+    btn.disabled = true;
+    btn.textContent = "SIGNING IN...";
+    msg.style.color = "#91a5c0";
+    msg.textContent = "Verifying credentials...";
+
+    try {
+        await signInWithEmailAndPassword(auth, email, password);
+        msg.style.color = "#6ef1b5";
+        msg.textContent = "Login successful! Redirecting...";
+        window.location.href = "index.html";
+    } catch (err) {
+        msg.style.color = "#ffb1b1";
+        msg.textContent = err.message || "Invalid email or password.";
+        btn.disabled = false;
+        btn.textContent = "SIGN IN";
+    }
+});
+
+document.getElementById("forgotLink").addEventListener("click", async (e) => {
+    e.preventDefault();
+    const email = document.getElementById("email").value.trim();
+    if (!email) {
+        msg.style.color = "#ffb1b1";
+        msg.textContent = "Please enter your email first to reset password.";
+        return;
+    }
+    try {
+        await sendPasswordResetEmail(auth, email);
+        msg.style.color = "#6ef1b5";
+        msg.textContent = "Password reset link sent to your email.";
+    } catch (err) {
+        msg.style.color = "#ffb1b1";
+        msg.textContent = err.message;
+    }
+});
+</script>
+</body>
+</html>
