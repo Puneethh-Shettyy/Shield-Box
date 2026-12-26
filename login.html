@@ -613,13 +613,16 @@ body::before {
 </main>
 
 <script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, signInWithEmailAndPassword, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 
 const firebaseConfig = {
-    apiKey: "AIzaSyDsZlpMN7", // <-- Note: Replace with your full Firebase apiKey from register.html
-    authDomain: "shield-box.firebaseapp.com",
-    projectId: "shield-box"
+    apiKey: "AIzaSyCU9TWBAH2sZlpMN7WdPX8y7aOS1fWd60I",
+    authDomain: "shield-box-3812c.firebaseapp.com",
+    projectId: "shield-box-3812c",
+    storageBucket: "shield-box-3812c.firebasestorage.app",
+    messagingSenderId: "552672637533",
+    appId: "1:552672637533:web:535f0a9d37c61a6d8853b4"
 };
 
 const app = initializeApp(firebaseConfig);
