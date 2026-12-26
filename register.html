@@ -225,7 +225,7 @@ a {
     updateProfile
   } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 
-  const BACKEND_URL = "https://shield-box.onrender.com";
+  const BACKEND_URL = "https://punithshetty26.pythonanywhere.com";
 
   const firebaseConfig = {
     apiKey: "AIzaSyCU9TWBAH2sZlpMN7WdPX8y7aOS1fWd60I",
@@ -298,7 +298,7 @@ a {
       setStatus("6-digit OTP sent to " + email + "! Please check your Gmail Inbox.");
 
     } catch (error) {
-      setStatus("Server waking up or network error. Please try again in 30 seconds.", true);
+      setStatus("Network error or server unavailable. Please try again.", true);
       sendOtpBtn.disabled = false;
       sendOtpBtn.textContent = "SEND OTP TO GMAIL →";
     }
