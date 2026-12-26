@@ -1,4 +1,4 @@
-const API_URL = "https://shield-box.onrender.com";
+const API_URL = "https://punithshetty26.pythonanywhere.com";
 
 const apkInput = document.getElementById("apkInput");
 const fileName = document.getElementById("fileName");
@@ -183,7 +183,7 @@ if (analyzeBtn) {
       clearInterval(progressTimer);
       if (scannerLoader) scannerLoader.classList.remove("active");
       if (result) {
-        result.innerHTML = `<div class="report-card risk-high"><strong>Notice:</strong> Server is waking up, please wait a minute and try again.</div>`;
+        result.innerHTML = `<div class="report-card risk-high"><strong>Notice:</strong> Network error or server unavailable. Please try again.</div>`;
       }
     } finally {
       analyzeBtn.disabled = false;
@@ -207,7 +207,6 @@ if (authForm) {
 
     const payload = isRegister ? { mobile, email, password } : { email, password };
 
-    // Submit button loading start (light color + touch lock)
     const submitBtn = authForm.querySelector('button[type="submit"]') || authForm.querySelector("button");
     const originalBtnText = submitBtn ? submitBtn.textContent : "";
     if (submitBtn) {
@@ -246,9 +245,8 @@ if (authForm) {
         loadScanHistory();
       }
     } catch (err) {
-      alert("Server is waking up, please wait a minute and click ok.");
+      alert("Network error or server unavailable. Please try again.");
     } finally {
-      // Loading stop & button back to normal
       if (submitBtn) {
         submitBtn.disabled = false;
         submitBtn.style.opacity = "1";
@@ -431,6 +429,7 @@ if (logoutBtn) {
       method: "POST",
       credentials: "include"
     });
+    localStorage.removeItem("shieldbox_user");
     window.location.reload();
   });
 }
