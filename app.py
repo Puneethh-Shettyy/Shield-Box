@@ -1,7 +1,10 @@
+import json
 import os
 import random
 import sqlite3
 import threading
+import urllib.error
+import urllib.request
 import zipfile
 from datetime import datetime
 from functools import wraps
@@ -10,43 +13,47 @@ from flask import Flask, jsonify, request, session
 from flask_cors import CORS
 from werkzeug.security import check_password_hash, generate_password_hash
 from werkzeug.utils import secure_filename
-import smtplib
-from email.mime.text import MIMEText
-from email.mime.multipart import MIMEMultipart
 
 # Secrets are read from Environment Variables (Safe for GitHub!)
+BREVO_API_KEY = os.environ.get("BREVO_API_KEY", "")
 SENDER_EMAIL = os.environ.get("SENDER_EMAIL", "")
-SENDER_APP_PASSWORD = os.environ.get("SENDER_APP_PASSWORD", "")
 
 
 def send_otp_email(receiver_email, otp_code):
-    if not SENDER_EMAIL or not SENDER_APP_PASSWORD:
-        print("Email Error: SENDER_EMAIL or SENDER_APP_PASSWORD is not set.")
+    if not BREVO_API_KEY or not SENDER_EMAIL:
+        print("Email Error: BREVO_API_KEY or SENDER_EMAIL is not set in Render Environment Variables.")
         return False
 
+    url = "https://api.brevo.com/v3/smtp/email"
+    headers = {
+        "accept": "application/json",
+        "api-key": BREVO_API_KEY,
+        "content-type": "application/json"
+    }
+    payload = {
+        "sender": {"name": "Shield Box", "email": SENDER_EMAIL},
+        "to": [{"email": receiver_email}],
+        "subject": "Shield Box - Account Verification OTP",
+        "htmlContent": f"""
+            <p>Hello,</p>
+            <p>Your Shield Box verification OTP is: <b>{otp_code}</b></p>
+            <p>Please enter this OTP on the website to verify your account.</p>
+            <p>Regards,<br>Shield Box Team</p>
+        """
+    }
+
+    data = json.dumps(payload).encode("utf-8")
+    req = urllib.request.Request(url, data=data, headers=headers, method="POST")
+
     try:
-        msg = MIMEMultipart()
-        msg["From"] = SENDER_EMAIL
-        msg["To"] = receiver_email
-        msg["Subject"] = "Shield Box - Account Verification OTP"
-
-        body = f"""Hello,
-
-Your Shield Box verification OTP is: {otp_code}
-
-Please enter this OTP on the website to verify your account.
-
-Regards,
-Shield Box Team"""
-        msg.attach(MIMEText(body, "plain"))
-
-        with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=15) as server:
-            server.login(SENDER_EMAIL, SENDER_APP_PASSWORD)
-            server.send_message(msg)
-        print(f"OTP email sent successfully to {receiver_email}")
-        return True
+        with urllib.request.urlopen(req, timeout=15) as response:
+            print(f"OTP email sent successfully to {receiver_email} (Status: {response.status})")
+            return True
+    except urllib.error.HTTPError as e:
+        print(f"Brevo HTTP Error {e.code}:", e.read().decode("utf-8"))
+        return False
     except Exception as e:
-        print("Email Error:", e)
+        print("Brevo Email Error:", e)
         return False
 
 
