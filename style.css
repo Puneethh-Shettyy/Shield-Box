@@ -323,6 +323,7 @@ footer h3 { margin-top: 12px; color: #21baff; }
   .features-list { grid-template-columns: 1fr; }
   .bottom-cards { grid-template-columns: 1fr; }
 }
+
 .features-list .feature {
   width: 100%;
   color: white;
@@ -335,6 +336,7 @@ footer h3 { margin-top: 12px; color: #21baff; }
   border-color: #13b9ff;
   box-shadow: 0 0 18px #078dff55;
 }
+
 /* ===== SCANNING LOADING ANIMATION ===== */
 .scanner-loader {
   display: none;
