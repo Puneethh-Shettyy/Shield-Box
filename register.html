@@ -121,6 +121,11 @@ button:disabled {
     cursor: not-allowed;
 }
 
+#otpSection {
+    display: none;
+    margin-top: 10px;
+}
+
 .status {
     text-align: center;
     font-size: 13px;
@@ -187,7 +192,15 @@ a {
         placeholder="Confirm your password"
         minlength="8" required>
 
-        <button type="submit" id="registerBtn">CREATE ACCOUNT & VERIFY GMAIL →</button>
+        <button type="submit" id="sendOtpBtn">SEND OTP TO GMAIL →</button>
+
+        <div id="otpSection">
+            <label>Enter 6-Digit OTP</label>
+            <input type="text" id="otpInput"
+            placeholder="Enter 6-digit OTP from Gmail"
+            maxlength="6" inputmode="numeric">
+            <button type="button" id="verifyOtpBtn">VERIFY OTP & CREATE ACCOUNT</button>
+        </div>
 
         <p class="status" id="status"></p>
 
@@ -209,9 +222,10 @@ a {
   import {
     getAuth,
     createUserWithEmailAndPassword,
-    updateProfile,
-    sendEmailVerification
+    updateProfile
   } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+
+  const BACKEND_URL = "https://shield-box.onrender.com";
 
   const firebaseConfig = {
     apiKey: "AIzaSyCU9TWBAH2sZlpMN7WdPX8y7aOS1fWd60I",
@@ -225,8 +239,15 @@ a {
   const app = initializeApp(firebaseConfig);
   const auth = getAuth(app);
 
-  const registerBtn = document.getElementById("registerBtn");
+  const sendOtpBtn = document.getElementById("sendOtpBtn");
+  const otpSection = document.getElementById("otpSection");
+  const otpInput = document.getElementById("otpInput");
+  const verifyOtpBtn = document.getElementById("verifyOtpBtn");
   const status = document.getElementById("status");
+
+  let savedName = "";
+  let savedEmail = "";
+  let savedPassword = "";
 
   function setStatus(msg, isError = false) {
     status.style.color = isError ? "#ff7373" : "#64e5a1";
@@ -238,7 +259,7 @@ a {
 
     const name = document.getElementById("name").value.trim();
     const phone = document.getElementById("phone").value.trim();
-    const email = document.getElementById("email").value.trim();
+    const email = document.getElementById("email").value.trim().toLowerCase();
     const password = document.getElementById("password").value;
     const confirm = document.getElementById("confirm").value;
 
@@ -248,30 +269,90 @@ a {
     if (password.length < 8) return setStatus("Password must be at least 8 characters.", true);
     if (password !== confirm) return setStatus("Passwords do not match!", true);
 
-    registerBtn.disabled = true;
-    registerBtn.textContent = "CREATING ACCOUNT...";
-    setStatus("Creating your account and sending verification email...");
+    savedName = name;
+    savedEmail = email;
+    savedPassword = password;
+
+    sendOtpBtn.disabled = true;
+    sendOtpBtn.textContent = "SENDING OTP...";
+    setStatus("Sending 6-digit OTP to your Gmail...");
 
     try {
-      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-      await updateProfile(userCredential.user, { displayName: name });
-      await sendEmailVerification(userCredential.user);
+      const response = await fetch(`${BACKEND_URL}/api/register`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, mobile: phone, password })
+      });
 
-      setStatus("Account created! Verification link sent to " + email + ". Please check your Inbox and verify, then login.");
-      registerBtn.textContent = "VERIFICATION SENT ✓";
+      const data = await response.json();
+
+      if (!response.ok) {
+        setStatus(data.error || "Failed to send OTP. Please try again.", true);
+        sendOtpBtn.disabled = false;
+        sendOtpBtn.textContent = "SEND OTP TO GMAIL →";
+        return;
+      }
+
+      otpSection.style.display = "block";
+      sendOtpBtn.style.display = "none";
+      setStatus("6-digit OTP sent to " + email + "! Please check your Gmail Inbox.");
+
+    } catch (error) {
+      setStatus("Server waking up or network error. Please try again in 30 seconds.", true);
+      sendOtpBtn.disabled = false;
+      sendOtpBtn.textContent = "SEND OTP TO GMAIL →";
+    }
+  });
+
+  verifyOtpBtn.addEventListener("click", async function() {
+    const otp = otpInput.value.trim();
+
+    if (!/^[0-9]{6}$/.test(otp)) {
+      return setStatus("Please enter a valid 6-digit OTP.", true);
+    }
+
+    verifyOtpBtn.disabled = true;
+    verifyOtpBtn.textContent = "VERIFYING...";
+    setStatus("Verifying OTP...");
+
+    try {
+      const response = await fetch(`${BACKEND_URL}/api/verify-otp`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: savedEmail, otp })
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        setStatus(data.error || "Invalid OTP. Please try again.", true);
+        verifyOtpBtn.disabled = false;
+        verifyOtpBtn.textContent = "VERIFY OTP & CREATE ACCOUNT";
+        return;
+      }
+
+      // Save account in Firebase Auth so login.html works seamlessly
+      const userCredential = await createUserWithEmailAndPassword(auth, savedEmail, savedPassword);
+      await updateProfile(userCredential.user, { displayName: savedName });
+
+      setStatus("Account verified & created successfully! Redirecting to login...");
+      verifyOtpBtn.textContent = "VERIFIED ✓";
 
       setTimeout(function() {
         window.location.href = "login.html";
-      }, 3500);
+      }, 2000);
 
     } catch (error) {
       if (error.code === "auth/email-already-in-use") {
-        setStatus("This email is already registered. Please login.", true);
+        setStatus("OTP verified! Account already exists in Firebase. Redirecting to login...");
+        setTimeout(function() {
+          window.location.href = "login.html";
+        }, 2000);
       } else {
-        setStatus(error.message, true);
+        setStatus(error.message || "Verification failed. Please try again.", true);
+        verifyOtpBtn.disabled = false;
+        verifyOtpBtn.textContent = "VERIFY OTP & CREATE ACCOUNT";
       }
-      registerBtn.disabled = false;
-      registerBtn.textContent = "CREATE ACCOUNT & VERIFY GMAIL →";
     }
   });
 </script>
