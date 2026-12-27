@@ -10,7 +10,7 @@ const progressBarFill = document.getElementById("progressBarFill");
 
 let selectedFile = null;
 let scanCount = 0;
-let pendingEmail = "";
+let pendingEmail = localStorage.getItem("pending_verify_email") || "";
 
 // Open & Close Auth Modal (global functions for onclick)
 function openAuth(type) {
@@ -233,6 +233,7 @@ if (authForm) {
 
       if (isRegister && data.require_otp) {
         pendingEmail = email;
+        localStorage.setItem("pending_verify_email", email);
         authForm.style.display = "none";
         const otpSection = document.getElementById("otpSection");
         const otpMessage = document.getElementById("otpMessage");
@@ -281,6 +282,9 @@ if (verifyOtpBtn) {
         alert(data.error || "Invalid OTP.");
         return;
       }
+
+      localStorage.removeItem("pending_verify_email");
+      pendingEmail = "";
 
       alert(data.message || "Account verified! Please login.");
       openAuth("Login");
@@ -444,5 +448,20 @@ if (refreshHistoryBtn) {
 document.addEventListener("DOMContentLoaded", () => {
   loadUserProfile();
   loadScanHistory();
+
+  // If user switched to Gmail for OTP and page reloaded, keep OTP box open
+  if (pendingEmail) {
+    const modal = document.getElementById("authModal");
+    const formEl = document.getElementById("authForm");
+    const otpSection = document.getElementById("otpSection");
+    const otpMessage = document.getElementById("otpMessage");
+    if (modal && formEl && otpSection) {
+      formEl.style.display = "none";
+      otpSection.style.display = "block";
+      if (otpMessage) otpMessage.textContent = `Enter the 6-digit OTP sent to ${pendingEmail}`;
+      modal.classList.add("show");
+    }
+  }
+
   console.log("SHIELD BOX frontend loaded successfully.");
 });
