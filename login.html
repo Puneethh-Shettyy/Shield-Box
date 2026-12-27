@@ -577,6 +577,7 @@ body::before {
         <h2>Welcome Back</h2>
         <p class="sub">Enter your registered email and password to continue to Shield Box.</p>
 
+        <!-- LOGIN FORM -->
         <form id="loginForm">
             <div class="field">
                 <label for="email">Email Address</label>
@@ -599,8 +600,25 @@ body::before {
             </div>
 
             <button type="submit" class="login-btn" id="loginBtn">SIGN IN</button>
-            <div class="message" id="msg"></div>
         </form>
+
+        <!-- FORGOT PASSWORD / OTP RESET FORM (Survives tab switch & refresh) -->
+        <form id="resetForm" style="display:none; margin-top: 10px;">
+            <div class="field">
+                <label for="resetOtp">Enter 6-Digit OTP</label>
+                <input type="text" id="resetOtp" placeholder="123456" maxlength="6" inputmode="numeric" required>
+            </div>
+            <div class="field">
+                <label for="newPassword">New Password</label>
+                <input type="password" id="newPassword" placeholder="Min 6 characters" required>
+            </div>
+            <button type="submit" class="login-btn" id="resetBtn">RESET PASSWORD</button>
+            <div class="options" style="justify-content:center; margin-bottom:0;">
+                <a href="#" id="cancelReset">Back to Login</a>
+            </div>
+        </form>
+
+        <div class="message" id="msg"></div>
 
         <div class="signup">
             Don't have an account? <a href="register.html">Create Account</a>
@@ -621,7 +639,33 @@ togglePwd.addEventListener("click", () => {
 });
 
 const msg = document.getElementById("msg");
-document.getElementById("loginForm").addEventListener("submit", async (e) => {
+const loginForm = document.getElementById("loginForm");
+const resetForm = document.getElementById("resetForm");
+const resetOtpInput = document.getElementById("resetOtp");
+const newPasswordInput = document.getElementById("newPassword");
+
+function showResetMode(email) {
+    loginForm.style.display = "none";
+    resetForm.style.display = "block";
+    msg.style.color = "#6ef1b5";
+    msg.textContent = `OTP sent to ${email}. Check Gmail & enter it below.`;
+}
+
+function showLoginMode() {
+    localStorage.removeItem("shieldbox_reset_email");
+    resetForm.style.display = "none";
+    loginForm.style.display = "block";
+    resetOtpInput.value = "";
+    newPasswordInput.value = "";
+}
+
+// Keep OTP reset box open after switching to Gmail & coming back
+const savedResetEmail = localStorage.getItem("shieldbox_reset_email");
+if (savedResetEmail) {
+    showResetMode(savedResetEmail);
+}
+
+loginForm.addEventListener("submit", async (e) => {
     e.preventDefault();
     const email = document.getElementById("email").value.trim().toLowerCase();
     const password = document.getElementById("password").value;
@@ -650,7 +694,6 @@ document.getElementById("loginForm").addEventListener("submit", async (e) => {
             return;
         }
 
-        // Save user info for profile icon on index.html
         localStorage.setItem("shieldbox_user", JSON.stringify({
             email: data.email,
             mobile: data.mobile,
@@ -695,24 +738,56 @@ document.getElementById("forgotLink").addEventListener("click", async (e) => {
             return;
         }
 
-        const otp = prompt("OTP sent to " + email + "! Enter the 6-digit OTP:");
-        if (!otp) return;
-        const newPassword = prompt("Enter your new password (min 6 characters):");
-        if (!newPassword) return;
-
-        const resetRes = await fetch(`${API_BASE}/api/reset-password`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ email, otp: otp.trim(), new_password: newPassword })
-        });
-        const resetData = await resetRes.json();
-
-        msg.style.color = resetRes.ok ? "#6ef1b5" : "#ff6b7a";
-        msg.textContent = resetData.message || resetData.error;
+        localStorage.setItem("shieldbox_reset_email", email);
+        showResetMode(email);
     } catch (err) {
         msg.style.color = "#ff6b7a";
         msg.textContent = "Network error. Please try again.";
     }
+});
+
+resetForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const email = localStorage.getItem("shieldbox_reset_email") || document.getElementById("email").value.trim().toLowerCase();
+    const otp = resetOtpInput.value.trim();
+    const newPassword = newPasswordInput.value;
+
+    const btn = document.getElementById("resetBtn");
+    btn.disabled = true;
+    btn.textContent = "RESETTING...";
+
+    try {
+        const res = await fetch(`${API_BASE}/api/reset-password`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email, otp, new_password: newPassword })
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+            msg.style.color = "#ff6b7a";
+            msg.textContent = data.error || "Invalid OTP.";
+            btn.disabled = false;
+            btn.textContent = "RESET PASSWORD";
+            return;
+        }
+
+        showLoginMode();
+        msg.style.color = "#6ef1b5";
+        msg.textContent = "Password reset successful! Login with your new password.";
+    } catch (err) {
+        msg.style.color = "#ff6b7a";
+        msg.textContent = "Network error. Please try again.";
+    } finally {
+        btn.disabled = false;
+        btn.textContent = "RESET PASSWORD";
+    }
+});
+
+document.getElementById("cancelReset").addEventListener("click", (e) => {
+    e.preventDefault();
+    showLoginMode();
+    msg.textContent = "";
 });
 </script>
 </body>
