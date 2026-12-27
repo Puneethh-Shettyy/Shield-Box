@@ -126,6 +126,21 @@ button:disabled {
     margin-top: 10px;
 }
 
+.cancel-btn {
+    background: transparent;
+    border: 1px solid #244866;
+    color: #91a9c3;
+    margin-top: 10px;
+    font-size: 12px;
+    padding: 11px;
+}
+
+.cancel-btn:hover {
+    box-shadow: none;
+    border-color: #38c6ff;
+    color: white;
+}
+
 .status {
     text-align: center;
     font-size: 13px;
@@ -168,31 +183,33 @@ a {
 
     <form id="registerForm">
 
-        <label>Full Name</label>
-        <input type="text" id="name"
-        placeholder="Enter your full name" required>
+        <div id="registerFields">
+            <label>Full Name</label>
+            <input type="text" id="name"
+            placeholder="Enter your full name" required>
 
-        <label>Phone Number</label>
-        <input type="tel" id="phone"
-        placeholder="Enter 10-digit phone number"
-        pattern="[0-9]{10}" maxlength="10"
-        inputmode="numeric" required>
+            <label>Phone Number</label>
+            <input type="tel" id="phone"
+            placeholder="Enter 10-digit phone number"
+            pattern="[0-9]{10}" maxlength="10"
+            inputmode="numeric" required>
 
-        <label>Email Address</label>
-        <input type="email" id="email"
-        placeholder="Enter your email address" required>
+            <label>Email Address</label>
+            <input type="email" id="email"
+            placeholder="Enter your email address" required>
 
-        <label>Password</label>
-        <input type="password" id="password"
-        placeholder="Create a password"
-        minlength="8" required>
+            <label>Password</label>
+            <input type="password" id="password"
+            placeholder="Create a password"
+            minlength="8" required>
 
-        <label>Confirm Password</label>
-        <input type="password" id="confirm"
-        placeholder="Confirm your password"
-        minlength="8" required>
+            <label>Confirm Password</label>
+            <input type="password" id="confirm"
+            placeholder="Confirm your password"
+            minlength="8" required>
 
-        <button type="submit" id="sendOtpBtn">SEND OTP TO GMAIL →</button>
+            <button type="submit" id="sendOtpBtn">SEND OTP TO GMAIL →</button>
+        </div>
 
         <div id="otpSection">
             <label>Enter 6-Digit OTP</label>
@@ -200,6 +217,7 @@ a {
             placeholder="Enter 6-digit OTP from Gmail"
             maxlength="6" inputmode="numeric">
             <button type="button" id="verifyOtpBtn">VERIFY OTP & CREATE ACCOUNT</button>
+            <button type="button" class="cancel-btn" id="cancelOtpBtn">Wrong email? Start Over</button>
         </div>
 
         <p class="status" id="status"></p>
@@ -226,6 +244,7 @@ a {
   } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 
   const BACKEND_URL = "https://punithshetty26.pythonanywhere.com";
+  const STORAGE_KEY = "shieldbox_pending_register";
 
   const firebaseConfig = {
     apiKey: "AIzaSyCU9TWBAH2sZlpMN7WdPX8y7aOS1fWd60I",
@@ -239,10 +258,12 @@ a {
   const app = initializeApp(firebaseConfig);
   const auth = getAuth(app);
 
+  const registerFields = document.getElementById("registerFields");
   const sendOtpBtn = document.getElementById("sendOtpBtn");
   const otpSection = document.getElementById("otpSection");
   const otpInput = document.getElementById("otpInput");
   const verifyOtpBtn = document.getElementById("verifyOtpBtn");
+  const cancelOtpBtn = document.getElementById("cancelOtpBtn");
   const status = document.getElementById("status");
 
   let savedName = "";
@@ -253,6 +274,45 @@ a {
     status.style.color = isError ? "#ff7373" : "#64e5a1";
     status.textContent = msg;
   }
+
+  function showOtpMode(email) {
+    registerFields.style.display = "none";
+    otpSection.style.display = "block";
+    setStatus("6-digit OTP sent to " + email + "! Check Gmail & enter it below.");
+  }
+
+  function showRegisterMode() {
+    localStorage.removeItem(STORAGE_KEY);
+    savedName = "";
+    savedEmail = "";
+    savedPassword = "";
+    otpSection.style.display = "none";
+    registerFields.style.display = "block";
+    sendOtpBtn.disabled = false;
+    sendOtpBtn.textContent = "SEND OTP TO GMAIL →";
+    otpInput.value = "";
+    setStatus("");
+  }
+
+  // Survive switching to Gmail & coming back / page refresh
+  try {
+    const pendingRaw = localStorage.getItem(STORAGE_KEY);
+    if (pendingRaw) {
+      const pending = JSON.parse(pendingRaw);
+      if (pending && pending.email) {
+        savedName = pending.name || "";
+        savedEmail = pending.email;
+        savedPassword = pending.password || "";
+        showOtpMode(savedEmail);
+      }
+    }
+  } catch (e) {
+    localStorage.removeItem(STORAGE_KEY);
+  }
+
+  cancelOtpBtn.addEventListener("click", function() {
+    showRegisterMode();
+  });
 
   document.getElementById("registerForm").addEventListener("submit", async function(e) {
     e.preventDefault();
@@ -293,9 +353,14 @@ a {
         return;
       }
 
-      otpSection.style.display = "block";
-      sendOtpBtn.style.display = "none";
-      setStatus("6-digit OTP sent to " + email + "! Please check your Gmail Inbox.");
+      // Save in localStorage so Gmail tab switch never loses OTP box
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        name: savedName,
+        email: savedEmail,
+        password: savedPassword
+      }));
+
+      showOtpMode(savedEmail);
 
     } catch (error) {
       setStatus("Network error or server unavailable. Please try again.", true);
@@ -331,9 +396,14 @@ a {
         return;
       }
 
+      // Clear pending OTP state once verified
+      localStorage.removeItem(STORAGE_KEY);
+
       // Save account in Firebase Auth so login.html works seamlessly
-      const userCredential = await createUserWithEmailAndPassword(auth, savedEmail, savedPassword);
-      await updateProfile(userCredential.user, { displayName: savedName });
+      if (savedPassword) {
+        const userCredential = await createUserWithEmailAndPassword(auth, savedEmail, savedPassword);
+        await updateProfile(userCredential.user, { displayName: savedName });
+      }
 
       setStatus("Account verified & created successfully! Redirecting to login...");
       verifyOtpBtn.textContent = "VERIFIED ✓";
@@ -344,6 +414,7 @@ a {
 
     } catch (error) {
       if (error.code === "auth/email-already-in-use") {
+        localStorage.removeItem(STORAGE_KEY);
         setStatus("OTP verified! Account already exists in Firebase. Redirecting to login...");
         setTimeout(function() {
           window.location.href = "login.html";
